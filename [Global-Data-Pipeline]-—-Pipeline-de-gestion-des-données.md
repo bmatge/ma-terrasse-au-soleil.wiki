@@ -467,6 +467,10 @@ make compute
 
 ## 11 — Mises à jour périodiques
 
+> **`make update` est la seule commande à lancer régulièrement.** Elle suffit à récupérer les dernières terrasses déclarées, faire tous les rapprochements (OSM, SIRENE) et calculer les profils d'horizon pour que chaque nouvel établissement soit immédiatement opérationnel sur la timeline et la carte.
+>
+> **Fréquence recommandée :** hebdomadaire ou mensuelle.
+
 ### Pipeline de mise à jour automatique
 
 ```bash
@@ -474,17 +478,19 @@ make update
 # Équivaut à : docker compose exec backend python -m data.update_pipeline
 ```
 
-**Ce que fait `update_pipeline.py` :**
+**Ce que fait `update_pipeline.py` (dans l'ordre) :**
 
-| Étape | Action |
-|-------|--------|
-| 1 | Télécharge le GeoJSON terrasses à jour depuis Paris Open Data |
-| 2 | **Sync terrasses** : UPSERT des nouvelles, mise à jour des champs mutables, marquage `etat_administratif='F'` pour les supprimées |
-| 3 | Télécharge les POIs OSM (Overpass API) |
-| 4 | Enrichit depuis OSM (matching SIRET puis proximité) |
-| 5 | Enrichit depuis SIRENE (noms commerciaux) |
-| 6 | Importe les nouveaux bars OSM sans terrasse déclarée |
-| 7 | Calcule les profils d'horizon pour les nouvelles terrasses |
+| Étape | Action | Résultat |
+|-------|--------|----------|
+| 1 | Télécharge le GeoJSON terrasses à jour depuis Paris Open Data | Données fraîches |
+| 2 | **Sync terrasses** : UPSERT des nouvelles, mise à jour des champs mutables, marquage `etat_administratif='F'` pour les supprimées | Nouvelles terrasses en base |
+| 3 | Télécharge les POIs OSM (Overpass API) | Cache OSM local mis à jour |
+| 4 | Enrichit depuis OSM (matching SIRET puis proximité) | Horaires, cuisine, outdoor_seating |
+| 5 | Enrichit depuis SIRENE (noms commerciaux) | Nom commercial, état administratif |
+| 6 | Importe les nouveaux bars OSM sans terrasse déclarée | Bars supplémentaires |
+| 7 | Calcule les profils d'horizon **uniquement pour les nouvelles terrasses** | Profils 360° prêts → timeline fonctionnelle |
+
+A la fin de `make update`, **toutes les nouvelles terrasses sont entièrement opérationnelles** : elles apparaissent sur la carte, leur timeline d'ensoleillement est calculable en temps réel, et leurs métadonnées (nom, horaires, type de cuisine…) sont renseignées.
 
 **Options :**
 ```bash
